@@ -512,6 +512,105 @@ body.auto-on .btn-auto .spin{display:inline}
   box-shadow:0 2px 0 rgba(58,43,51,.10);
 }
 
+/* ---------- 사진 첨부 ---------- */
+.chatbar .pic{
+  flex:0 0 auto;width:42px;align-self:stretch;padding:0;cursor:pointer;
+  border:1.6px solid var(--line-2);border-radius:13px;background:#fff;
+  font-size:17px;line-height:1;color:#7D2F4E;
+  display:grid;place-items:center;box-shadow:0 2px 0 rgba(58,43,51,.08);
+}
+.chatbar .pic:active{transform:translateY(1px);box-shadow:none}
+.chatbar .pic:disabled{opacity:.55}
+.chatbar .pic.busy{animation:picPulse 1s infinite}
+@keyframes picPulse{0%,100%{opacity:1}50%{opacity:.42}}
+.upbar{
+  display:none;align-items:center;gap:6px;
+  padding:6px 12px 0;font-size:11px;color:var(--ink-2);line-height:1.4;
+}
+.upbar.on{display:flex}
+.upbar i{
+  width:9px;height:9px;flex:0 0 auto;border-radius:99px;
+  border:2px solid #E7A9C1;border-top-color:transparent;animation:upSpin .8s linear infinite;
+}
+.upbar.done i{display:none}
+@keyframes upSpin{to{transform:rotate(360deg)}}
+
+/* 말풍선 안 사진 */
+.msg .bubble.onlymedia{padding:4px}
+.imgs{display:grid;gap:4px;margin:0}
+.imgs.n1{grid-template-columns:1fr;width:200px}
+.imgs.n2,.imgs.n3,.imgs.n4{grid-template-columns:repeat(2,minmax(0,1fr));width:212px}
+.imgs.nx{grid-template-columns:repeat(3,minmax(0,1fr));width:252px}
+.imgs .shot{
+  padding:0;border:0;border-radius:10px;overflow:hidden;display:block;
+  background:#F3EADB;cursor:zoom-in;line-height:0;min-width:0;
+}
+.imgs .shot img{width:100%;height:100%;display:block;object-fit:cover}
+.imgs.n1 .shot{max-height:230px}
+.imgs.n1 .shot img{max-height:230px}
+.imgs.n2 .shot,.imgs.n3 .shot,.imgs.n4 .shot,.imgs.nx .shot{aspect-ratio:1/1}
+.imgs .shot.imgerr{background:repeating-linear-gradient(45deg,#F6EDDF,#F6EDDF 6px,#EFE3CE 6px,#EFE3CE 12px)}
+
+/* ---------- 멘션 칩 · @ 자동완성 ---------- */
+.mentions{display:flex;align-items:center;gap:6px;padding:8px 11px 0;min-width:0}
+.mentions-lead{
+  flex:0 0 auto;font-family:var(--px);font-size:9px;color:var(--ink-3);
+  letter-spacing:-.02em;padding-right:1px;
+}
+.mchips{display:flex;gap:5px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+.mchips::-webkit-scrollbar{display:none}
+.mchip{
+  flex:0 0 auto;font-family:var(--font);font-size:11px;line-height:1;white-space:nowrap;
+  border:1.4px solid var(--mc,#EADFCB);background:var(--mcbg,#FCF7EC);color:var(--mct,#6B5B49);
+  border-radius:99px;padding:5px 9px;
+}
+.mchip:active{transform:translateY(1px)}
+.mchip.all{--mc:#E3D6C0;--mcbg:#FFF8E9;--mct:#7A6749;border-style:dashed}
+.mpop{
+  position:fixed;z-index:150;min-width:150px;max-width:calc(100vw - 20px);
+  max-height:min(38dvh,280px);overflow-y:auto;overscroll-behavior:contain;
+  background:#FFFDF9;border:1.6px solid var(--line-2);border-radius:14px;
+  box-shadow:0 12px 28px rgba(58,43,51,.18);padding:5px;
+}
+.mpop[hidden]{display:none}
+.mpop button{
+  display:flex;align-items:center;gap:7px;width:100%;text-align:left;
+  padding:7px 8px;border:0;background:transparent;border-radius:9px;
+  font-family:var(--font);font-size:12.5px;color:var(--ink);
+}
+.mpop button.on{background:#FBEAF1}
+.mpop button .mav{
+  width:19px;height:19px;flex:0 0 auto;border-radius:7px;display:grid;place-items:center;
+  font-family:var(--px);font-size:9.5px;
+}
+.mpop button .mr{
+  margin-left:auto;font-family:var(--px);font-size:8.2px;color:#8A7A66;
+  background:#F6EDDF;border-radius:99px;padding:2px 6px;white-space:nowrap;
+}
+
+/* ---------- 사진 크게 보기(라이트박스) ---------- */
+.lightbox{
+  position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+  background:rgba(30,22,27,.88);padding:20px;
+}
+.lightbox[hidden]{display:none}
+.lightbox img{
+  max-width:100%;max-height:calc(100dvh - 96px);width:auto;height:auto;
+  border-radius:12px;background:#fff;object-fit:contain;
+  box-shadow:0 18px 50px rgba(0,0,0,.45);
+}
+.lightbox .lb-close{
+  position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));
+  width:42px;height:42px;border-radius:99px;padding:0;
+  border:1.6px solid rgba(255,255,255,.55);background:rgba(255,255,255,.16);
+  color:#fff;font-size:17px;line-height:1;display:grid;place-items:center;
+}
+.lightbox .lb-hint{
+  position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:0;right:0;
+  text-align:center;font-size:10.5px;color:rgba(255,255,255,.82);
+}
+body.lbopen{overflow:hidden}
+
 /* chatting mode */
 body.chatting{height:100dvh;overflow:hidden}
 body.chatting .app{height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(50px + env(safe-area-inset-bottom));max-width:none}
@@ -798,13 +897,19 @@ window.AIOfficeGate = (function(){
             <span class="tag-demo" id="chatTag">🟡 연결 중</span>
           </div>
           <div class="msgs" id="msgs" aria-live="polite"></div>
+          <div class="mentions" id="mentions" aria-label="멘션 빠른 입력">
+            <div class="mchips" id="mchips"></div>
+          </div>
           <div class="quick" id="quick">
-            <button type="button" data-say="@전체 오늘 진행 상황 알려줘">@전체 상황</button>
+            <button type="button" data-say="@전체 오늘 진행 상황 알려줘">📣 전체 상황</button>
             <button type="button" data-say="회의 하자">🤝 회의 소집</button>
             <button type="button" data-say="블로그 몇 편 됐어?">블로그</button>
             <button type="button" data-say="클립은 언제 돼?">클립</button>
           </div>
+          <div class="upbar" id="upbar" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="upText">업로드 중…</span></div>
           <form class="chatbar" id="chatForm" autocomplete="off">
+            <button class="pic" id="chatPic" type="button" aria-label="사진 첨부" title="사진 첨부">📷</button>
+            <input id="chatFile" type="file" accept="image/*" multiple hidden>
             <input id="chatInput" type="text" placeholder="메시지 입력 (@전체 · @이름)" enterkeyhint="send" aria-label="메시지 입력">
             <button type="submit" class="send">보내기</button>
           </form>
@@ -818,6 +923,14 @@ window.AIOfficeGate = (function(){
     위 버튼은 시연용이고, 상태를 바꾸면 다른 기기 화면도 바로 따라와요.
     <br><a class="footlink" href="prompt:사무실 화면에서 고칠 점: ">✏️ 고칠 점 말하기</a>
   </p>
+</div>
+
+<div class="mpop" id="mpop" hidden role="listbox" aria-label="멘션 목록"></div>
+
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="사진 크게 보기">
+  <button class="lb-close" id="lbClose" type="button" aria-label="닫기">✕</button>
+  <img id="lbImg" alt="첨부한 사진 크게 보기">
+  <p class="lb-hint" id="lbHint">사진 바깥을 누르면 닫혀요</p>
 </div>
 
 <script>
@@ -1210,7 +1323,8 @@ window.AIOfficeGate = (function(){
     applyMessages(list){
       const remote = (list || []).map(m => ({
         id: String(m.id), who: m.who || undefined, text: String(m.text || ''),
-        t: m.t || new Date().toISOString(), kind: m.kind === 'sys' ? 'sys' : undefined
+        t: m.t || new Date().toISOString(), kind: m.kind === 'sys' ? 'sys' : undefined,
+        images: (Array.isArray(m.images) ? m.images.filter(u => typeof u === 'string' && u) : [])
       })).sort((a, b) => String(a.t).localeCompare(String(b.t)));
       const have = {};
       remote.forEach(m => { have[m.id] = true; delete this.pending[m.id]; });
@@ -2134,15 +2248,29 @@ window.AIOfficeGate = (function(){
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
+  function imgsOf(m){
+    return (m && Array.isArray(m.images) ? m.images : []).filter(u => typeof u === 'string' && u);
+  }
+  function imgsHTML(list){
+    if (!list.length) return '';
+    const n = list.length >= 5 ? 'x' : String(list.length);
+    return '<div class="imgs n' + n + '">' + list.map((u, i) =>
+      '<button type="button" class="shot" data-full="' + escapeHTML(u) + '" aria-label="사진 ' + (i+1) + ' 크게 보기">' +
+        '<img src="' + escapeHTML(u) + '" alt="사진 ' + (i+1) + '" loading="lazy" decoding="async">' +
+      '</button>').join('') + '</div>';
+  }
+
   function msgHTML(m){
     if (m.kind === 'sys') return '<div class="sys">' + escapeHTML(m.text) + '</div>';
     const a = AG[m.who];
     const me = m.who === 'jiyu';
+    const pics = imgsOf(m);
+    const body = (m.text ? escapeHTML(m.text) : '') + imgsHTML(pics);
     return '<div class="msg' + (me ? ' me' : '') + '" style="--ac:' + a.ac + ';--acbg:' + a.acbg + ';--tile:' + a.tile + '">' +
       '<div class="avtile" aria-hidden="true">' + SP[m.who] + '</div>' +
       '<div class="col">' +
         '<div class="head"><b>' + a.name + '</b><span class="role">' + a.role + '</span></div>' +
-        '<div class="bubble">' + escapeHTML(m.text) + '</div>' +
+        '<div class="bubble' + (m.text ? '' : ' onlymedia') + '">' + body + '</div>' +
         '<div class="time">' + fmtT(m.t) + '</div>' +
       '</div></div>';
   }
@@ -2467,7 +2595,7 @@ window.AIOfficeGate = (function(){
 
   let replying = false;
   async function respond(text){
-    if (SYNC.mode === 'cloud') return;
+    if (OfficeSync.mode === 'cloud') return;
     if (replying) return;
     replying = true;
     try{
@@ -2524,6 +2652,277 @@ window.AIOfficeGate = (function(){
       respond(text);
     });
   });
+
+  /* ============ 사진 첨부 (Firebase Storage) ============ */
+  const chatPic  = $('#chatPic');
+  const chatFile = $('#chatFile');
+  const upbar    = $('#upbar');
+  const upText   = $('#upText');
+  const lb       = $('#lightbox');
+  const lbImg    = $('#lbImg');
+  const MAXPICS  = 10;
+  const MAXBYTES = 8 * 1024 * 1024;
+  let uploading = false;
+  let upTimer = null;
+
+  function upShow(text, calm){
+    if (!upbar) return;
+    clearTimeout(upTimer);
+    upText.textContent = text;
+    upbar.classList.add('on');
+    upbar.classList.toggle('done', !!calm);
+  }
+  function upSoon(text, ms, calm){
+    upShow(text, calm);
+    clearTimeout(upTimer);
+    upTimer = setTimeout(() => { if (!uploading) upHide(); }, ms || 6000);
+  }
+  function upHide(){
+    if (!upbar) return;
+    upbar.classList.remove('on');
+    upbar.classList.remove('done');
+  }
+
+  if (chatPic && chatFile){
+    chatPic.addEventListener('click', () => {
+      if (uploading) return;
+      chatFile.value = '';
+      chatFile.click();
+    });
+
+    chatFile.addEventListener('change', () => {
+      const picked = Array.prototype.slice.call(chatFile.files || []);
+      chatFile.value = '';
+      if (!picked.length) return;
+      sendPics(picked);
+    });
+  }
+
+  async function sendPics(picked){
+    if (uploading) { upSoon('사진을 올리는 중이에요. 잠시만요…', 4000); return; }
+    const Net = window.AIOfficeNet || {};
+    if (typeof Net.uploadImages !== 'function'){
+      upSoon('사진 첨부를 아직 쓸 수 없어요. 페이지를 새로고침해 주세요.', 8000);
+      return;
+    }
+    const keep  = picked.filter(f => f.size <= MAXBYTES);
+    const heavy = picked.length - keep.length;
+    const files = keep.slice(0, MAXPICS);
+    const over  = keep.length - files.length;
+    if (!files.length){
+      upSoon('8MB가 넘는 사진은 올릴 수 없어요. 줄여서 다시 골라 주세요.', 8000);
+      return;
+    }
+
+    const typed = chatInput.value.trim();
+    uploading = true;
+    if (chatPic){ chatPic.disabled = true; chatPic.classList.add('busy'); }
+    upShow('업로드 중… 0/' + files.length);
+
+    const failed = [];
+    try {
+      const urls = await Net.uploadImages(files, {
+        onProgress(done, total){ upShow('업로드 중… ' + done + '/' + total); },
+        onError(err, i){ failed.push({err: err, name: files[i] && files[i].name}); }
+      });
+
+      if (urls && urls.length){
+        chatInput.value = '';
+        pushMsg({who:'jiyu', text: typed, images: urls});
+        if (typed) respond(typed);
+        const cut = heavy + over;
+        upSoon('📷 사진 ' + urls.length + '장 올렸어요' +
+               (cut > 0 ? ' (' + cut + '장은 빼고 올렸어요)' : '') +
+               (failed.length ? ' · ' + failed.length + '장은 실패' : ''), 4200, !failed.length);
+      } else {
+        const err = failed.length ? failed[0].err : null;
+        throw err || new Error('사진을 올리지 못했어요');
+      }
+    } catch(err){
+      console.warn('[office] 사진 업로드 실패', err);
+      const s = String((err && (err.code || err.message)) || err);
+      if (/unauthorized|permission|403|storage\/unauthorized/i.test(s)){
+        upSoon('사진 칸이 아직 잠겨 있어요. Firebase 콘솔 → Storage → 규칙을 한 번만 붙여넣으면 열려요.', 10000);
+      } else if (/object-not-found|404|bucket/i.test(s)){
+        upSoon('Firebase Storage 버킷을 찾지 못했어요. 콘솔에서 Storage를 먼저 켜 주세요.', 10000);
+      } else if (/quota|cancel/i.test(s)){
+        upSoon('취소됐어요. 다시 골라 주세요.', 5000);
+      } else {
+        upSoon('사진을 올리지 못했어요. (잠시 뒤 다시 해 보세요)', 8000);
+      }
+    } finally {
+      uploading = false;
+      if (chatPic){ chatPic.disabled = false; chatPic.classList.remove('busy'); }
+    }
+  }
+
+  /* 사진을 누르면 크게 보기 */
+  function openLightbox(url){
+    if (!lb || !lbImg || !url) return;
+    lbImg.src = url;
+    lb.hidden = false;
+    document.body.classList.add('lbopen');
+  }
+  function closeLightbox(){
+    if (!lb) return;
+    lb.hidden = true;
+    document.body.classList.remove('lbopen');
+    if (lbImg) lbImg.removeAttribute('src');
+  }
+  msgsEl.addEventListener('click', e => {
+    const shot = e.target && e.target.closest ? e.target.closest('.shot') : null;
+    if (shot && shot.dataset.full){ openLightbox(shot.dataset.full); }
+  });
+  /* 사진을 못 불러오면 빗금 친 자리로 바꿉니다 */
+  msgsEl.addEventListener('error', e => {
+    const img = e.target;
+    if (img && img.tagName === 'IMG' && img.parentNode && img.parentNode.classList){
+      img.parentNode.classList.add('imgerr');
+      img.style.visibility = 'hidden';
+    }
+  }, true);
+  if (lb){
+    lb.addEventListener('click', e => { if (e.target === lb || (e.target && e.target.id === 'lbClose')) closeLightbox(); });
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && lb && !lb.hidden) closeLightbox(); });
+
+  /* ============ 멘션 빠른 입력 · @ 자동완성 ============ */
+  const MENTEES = ['쪼꼬미','참깨','구름','점순','코몽','전체'];
+  const MENTEE_AG = {
+    '쪼꼬미': AG.jjokko, '참깨': AG.cham, '구름': AG.gureum,
+    '점순': AG.dot, '코몽': AG.komong, '전체': null
+  };
+  const mchipsEl = $('#mchips');
+  const mpop = $('#mpop');
+  let popList = [], popIdx = 0;
+
+  if (mchipsEl){
+    mchipsEl.innerHTML = MENTEES.map(n => {
+      const a = MENTEE_AG[n];
+      const st = a ? ' style="--mc:' + a.ac + ';--mcbg:' + a.acbg + ';--mct:' + a.ac + '"' : '';
+      return '<button type="button" class="mchip' + (n === '전체' ? ' all' : '') + '"' +
+             ' data-mention="' + n + '"' + st + '>@' + n + '</button>';
+    }).join('');
+    mchipsEl.addEventListener('click', e => {
+      const b = e.target && e.target.closest ? e.target.closest('.mchip') : null;
+      if (b && b.dataset.mention) insertMention(b.dataset.mention);
+    });
+  }
+
+  function caretPos(){
+    const n = chatInput.selectionStart;
+    return (typeof n === 'number') ? n : chatInput.value.length;
+  }
+
+  /* 칩을 누르면 커서 자리에 “@이름 ”을 넣고 창을 다시 잡습니다 */
+  function insertMention(name){
+    const v = chatInput.value;
+    const at = caretPos();
+    const before = v.slice(0, at);
+    const after = v.slice(at);
+    const glued = before && !/\s$/.test(before) ? ' ' : '';
+    const add = glued + '@' + name + ' ';
+    chatInput.value = before + add + after;
+    const pos = before.length + add.length;
+    chatInput.focus();
+    try { chatInput.setSelectionRange(pos, pos); } catch(err){}
+    hidePop();
+  }
+
+  /* 입력 중인 “@…” 토큰을 찾아냅니다 */
+  function mentionToken(){
+    const v = chatInput.value;
+    const at = caretPos();
+    const head = v.slice(0, at);
+    const m = head.match(/@([^\s@]*)$/);
+    if (!m) return null;
+    return { start: head.length - m[0].length, end: at, q: m[1] };
+  }
+
+  function hidePop(){
+    if (!mpop) return;
+    mpop.hidden = true;
+    popList = [];
+    popIdx = 0;
+  }
+
+  function showPop(items){
+    if (!mpop || !items.length) { hidePop(); return; }
+    popList = items;
+    popIdx = 0;
+    mpop.innerHTML = items.map((n, i) => {
+      const a = MENTEE_AG[n];
+      const bg = a ? a.acbg : '#F6EDDF';
+      const fg = a ? a.ac : '#7A6749';
+      const role = a ? a.role : '모두에게';
+      return '<button type="button" role="option" data-mention="' + n + '"' +
+        ' class="' + (i === 0 ? 'on' : '') + '" aria-selected="' + (i === 0 ? 'true' : 'false') + '">' +
+        '<span class="mav" style="background:' + bg + ';color:' + fg + '">' + n.slice(0, 1) + '</span>' +
+        '<span>@' + n + '</span><span class="mr">' + role + '</span></button>';
+    }).join('');
+    const r = chatInput.getBoundingClientRect();
+    mpop.style.left = Math.round(r.left) + 'px';
+    mpop.style.width = Math.round(r.width) + 'px';
+    mpop.style.bottom = Math.round(window.innerHeight - r.top + 6) + 'px';
+    mpop.style.top = 'auto';
+    mpop.hidden = false;
+  }
+
+  function updatePop(){
+    const tok = mentionToken();
+    if (!tok) { hidePop(); return; }
+    const q = tok.q.toLowerCase();
+    const list = MENTEES.filter(n => !q || n.toLowerCase().indexOf(q) === 0 || n.toLowerCase().indexOf(q) > 0);
+    if (!list.length) { hidePop(); return; }
+    /* 한 글자만 쳤고 결과가 다 나오면 굳이 띄우지 않아도 되지만, 바로 고를 수 있게 띄웁니다 */
+    showPop(list);
+  }
+
+  /* 고른 이름으로 “@…” 토큰을 바꿉니다 */
+  function applyPop(name){
+    const tok = mentionToken();
+    if (!tok) { hidePop(); return; }
+    const v = chatInput.value;
+    const next = v.slice(0, tok.start) + '@' + name + ' ' + v.slice(tok.end);
+    chatInput.value = next;
+    const pos = tok.start + name.length + 2;
+    chatInput.focus();
+    try { chatInput.setSelectionRange(pos, pos); } catch(err){}
+    hidePop();
+  }
+
+  if (mpop){
+    chatInput.addEventListener('input', updatePop);
+    chatInput.addEventListener('click', updatePop);
+    chatInput.addEventListener('keydown', e => {
+      if (mpop.hidden) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+        e.preventDefault();
+        if (!popList.length) return;
+        popIdx = (popIdx + (e.key === 'ArrowDown' ? 1 : -1) + popList.length) % popList.length;
+        $$('#mpop button').forEach((b, i) => {
+          b.classList.toggle('on', i === popIdx);
+          b.setAttribute('aria-selected', String(i === popIdx));
+        });
+      } else if (e.key === 'Enter' || e.key === 'Tab'){
+        e.preventDefault();
+        if (popList[popIdx]) applyPop(popList[popIdx]);
+        else hidePop();
+      } else if (e.key === 'Escape'){
+        hidePop();
+      }
+    });
+    /* 목록을 누를 때 입력창 포커스가 빠지지 않게 */
+    mpop.addEventListener('pointerdown', e => { e.preventDefault(); });
+    mpop.addEventListener('click', e => {
+      const b = e.target && e.target.closest ? e.target.closest('button[data-mention]') : null;
+      if (!b) return;
+      e.preventDefault();
+      applyPop(b.dataset.mention);
+    });
+    chatInput.addEventListener('blur', () => setTimeout(hidePop, 140));
+    window.addEventListener('resize', hidePop);
+  }
 
   /* ============ 첫 화면 ============ */
   Office.load();
@@ -2596,8 +2995,12 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/fireba
 import {
   getFirestore, collection, doc, getDocs, onSnapshot, setDoc
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {
+  getStorage, ref as storageRef, uploadBytes, getDownloadURL
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
 
-window.AIOfficeNet = { loaded: true };
+window.AIOfficeNet = window.AIOfficeNet || {};
+window.AIOfficeNet.loaded = true;
 
 const firebaseConfig = {
   apiKey: "AIzaSyBF92Fh-0tQHX3sorvaxQjZ06IdRXP5VTU",
@@ -2684,6 +3087,8 @@ function writeMessage(m){
     text: String(m.text || ''),
     t: m.t || nowISO(),
     kind: m.kind === 'sys' ? 'sys' : 'chat',
+    /* 사진은 Firebase Storage에 올린 뒤 받은 내려받기 주소만 여러 개 담아 둡니다(arrayValue) */
+    images: Array.isArray(m.images) ? m.images.filter(u => typeof u === 'string' && u).slice(0, 10) : [],
     updatedAt: nowISO()
   }, {merge: true}).catch(err => {
     console.warn('[office] 메시지 전송 실패', err);
@@ -2692,8 +3097,50 @@ function writeMessage(m){
   });
 }
 
-/* ── 첫 시드 ── */
-async function seedDocs(c, seedAgents, seedTasks, existingTasks){
+/* ── 사진 올리기 (Firebase Storage) ──
+   offices/{code}/uploads/{timestamp}_{index}_{safeName} 로 올리고 내려받기 주소를 돌려줍니다.
+   Firestore 문서에는 주소만 담기 때문에 기록이 가볍게 유지됩니다. */
+let bucket = null;
+function getBucket(){
+  if (!bucket) bucket = getStorage(initializeApp(firebaseConfig));
+  return bucket;
+}
+function safeFileName(name){
+  const base = String(name || 'photo.jpg').split(/[\\/]/).pop();
+  const keep = base.replace(/[^\w.\-가-힣]+/g, '_').replace(/^[._]+/, '').slice(-48);
+  return keep || 'photo.jpg';
+}
+async function uploadImages(files, opts){
+  opts = opts || {};
+  const c = (Gate && Gate.read ? Gate.read() : null) || code;
+  if (!c) throw new Error('입장 코드가 없어 사진을 올릴 수 없어요');
+  const list = Array.prototype.slice.call(files || []).slice(0, 10);
+  if (!list.length) return [];
+  const store = getBucket();
+  const stamp = Date.now();
+  const urls = [];
+  let firstErr = null;
+  for (let i = 0; i < list.length; i++){
+    const f = list[i];
+    const path = 'offices/' + c + '/uploads/' + stamp + '_' + i + '_' + safeFileName(f.name);
+    try {
+      const snap = await uploadBytes(storageRef(store, path), f, {
+        contentType: f.type || 'image/jpeg',
+        cacheControl: 'public,max-age=31536000'
+      });
+      urls.push(await getDownloadURL(snap.ref));
+    } catch(err){
+      if (!firstErr) firstErr = err;
+      if (typeof opts.onError === 'function') { try { opts.onError(err, i); } catch(e){} }
+    }
+    if (typeof opts.onProgress === 'function') { try { opts.onProgress(i + 1, list.length); } catch(e){} }
+  }
+  if (!urls.length && firstErr) throw firstErr;
+  return urls;
+}
+window.AIOfficeNet.uploadImages = uploadImages;
+
+/* ── 첫 시드 ── */async function seedDocs(c, seedAgents, seedTasks, existingTasks){
   const t = nowISO();
   const jobs = [];
   const seedRows = seedTasks ? App.seedTasks() : [];
