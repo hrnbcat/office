@@ -2707,9 +2707,9 @@ function watch(c){
     if (isDenied(err)) gateLocked();
     else if (isOffline(err)) retryLater();
   };
-  unsubs.push(onSnapshot(room(c, 'agents'),   s => App.applyAgents(mapOf(s)),  fail));
-  unsubs.push(onSnapshot(room(c, 'tasks'),    s => App.applyTasks(listOf(s)),  fail));
-  unsubs.push(onSnapshot(room(c, 'messages'), s => App.applyMessages(listOf(s)), fail));
+  unsubs.push(onSnapshot(room(c, 'agents'),   s => SYNC.applyAgents(mapOf(s)),  fail));
+  unsubs.push(onSnapshot(room(c, 'tasks'),    s => SYNC.applyTasks(listOf(s)),  fail));
+  unsubs.push(onSnapshot(room(c, 'messages'), s => SYNC.applyMessages(listOf(s)), fail));
 }
 
 /* ── 한 번 연결 ── */
@@ -2742,8 +2742,8 @@ async function open(c){
 
   const needAgents = aSnap.empty, needTasks = tSnap.empty;
   const tasks = listOf(tSnap);
-  App.applyAgents(mapOf(aSnap));
-  App.applyTasks(tasks);
+  SYNC.applyAgents(mapOf(aSnap));
+  SYNC.applyTasks(tasks);
   if (needAgents || needTasks){
     try { await seedDocs(c, needAgents, needTasks, tasks); }
     catch(err){ console.warn('[office] 첫 시드 실패(보기에는 문제 없음)', err); }
