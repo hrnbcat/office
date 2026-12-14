@@ -2466,6 +2466,7 @@ window.AIOfficeGate = (function(){
 
   let replying = false;
   async function respond(text){
+    if (SYNC.mode === 'cloud') return;
     if (replying) return;
     replying = true;
     try{
