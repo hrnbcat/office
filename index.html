@@ -497,6 +497,14 @@ body.auto-on .btn-auto .spin{display:inline}
   flex:0 0 auto;font-size:11px;border:1.4px solid var(--line-2);
   background:#FCF4E7;border-radius:99px;padding:5px 10px;color:var(--ink-2);
 }
+.bubble a.msglink{color:#2E5BFF;text-decoration:underline;word-break:break-all}
+.bubble .copy-url{
+  display:inline-flex;align-items:center;margin-left:4px;padding:1px 6px;
+  font-family:var(--font);font-size:10.5px;font-weight:700;color:var(--ink-2);
+  background:#F5ECDC;border:1px solid var(--line-2);border-radius:99px;
+  vertical-align:baseline;cursor:pointer;line-height:1.4;
+}
+.bubble .copy-url.done{background:#E2F3E7;border-color:#93C4A1;color:#2E6B40}
 .chatbar{
   display:flex;gap:7px;padding:9px 11px calc(9px + env(safe-area-inset-bottom));
   border-top:1px solid var(--line);background:linear-gradient(180deg,#FFFDF9,#FBF3E6);
@@ -2257,12 +2265,26 @@ window.AIOfficeGate = (function(){
       '</button>').join('') + '</div>';
   }
 
+  function linkify(s){
+    const esc = escapeHTML(s);
+    return esc.replace(/https?:\/\/[^\s<>"']+/g, (raw) => {
+      let url = raw, trail = '';
+      while (/[.,!?;:)\]]$/.test(url)) {
+        if (url.endsWith(')') && (url.match(/\(/g)||[]).length >= (url.match(/\)/g)||[]).length) break;
+        trail = url.slice(-1) + trail;
+        url = url.slice(0, -1);
+      }
+      return '<a class="msglink" href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>' +
+        '<button type="button" class="copy-url" data-copy="' + url + '" aria-label="링크 복사">복사</button>' + trail;
+    });
+  }
+
   function msgHTML(m){
     if (m.kind === 'sys') return '<div class="sys">' + escapeHTML(m.text) + '</div>';
     const a = AG[m.who];
     const me = m.who === 'jiyu';
     const pics = imgsOf(m);
-    const body = (m.text ? escapeHTML(m.text) : '') + imgsHTML(pics);
+    const body = (m.text ? linkify(m.text) : '') + imgsHTML(pics);
     return '<div class="msg' + (me ? ' me' : '') + '" style="--ac:' + a.ac + ';--acbg:' + a.acbg + ';--tile:' + a.tile + '">' +
       '<div class="avtile" aria-hidden="true">' + SP[m.who] + '</div>' +
       '<div class="col">' +
@@ -2278,6 +2300,25 @@ window.AIOfficeGate = (function(){
     scrollChat();
   }
   function scrollChat(){ msgsEl.scrollTop = msgsEl.scrollHeight; }
+
+  msgsEl.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.copy-url');
+    if (!btn) return;
+    const url = btn.dataset.copy || '';
+    if (!url) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      }
+      btn.textContent = '복사됨';
+      btn.classList.add('done');
+      setTimeout(() => { btn.textContent = '복사'; btn.classList.remove('done'); }, 1500);
+    } catch (_) {}
+  });
 
   function pushMsg(m){
     if (!m.t) m.t = new Date().toISOString();
