@@ -1132,9 +1132,11 @@ window.AIOfficeGate = (function(){
     code: null,
     net: null,            // 모듈 스크립트가 넣는 실제 네트워크 객체 {write, writeMessage}
     pending: {},          // 아직 Firestore 확인을 못 받은 내 메시지
+    pushed: {},           // 방금 내가 올린 일 상태 (메아리 로그를 막기 위해)
 
     push(path, id, val){
       if (this.mode !== 'cloud' || !this.net) return;
+      if (path === 'tasks') this.pushed['tasks|' + id] = {state: val && val.state, title: val && val.title, at: Date.now()};
       this.net.write(path, id, val);
     },
     pushMessage(m){
@@ -1181,15 +1183,26 @@ window.AIOfficeGate = (function(){
       }));
       rows.sort((a, b) => a.o - b.o || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       const now = rows.map(t => ({id:t.id, who:t.who, title:t.title, state:t.state}));
-      const seen = {};
-      now.forEach(t => { seen[t.id + '|' + t.state + '|' + t.title] = true; });
-      const before = Office.tasks.map(t => t.id + '|' + t.state + '|' + t.title).join(',');
       if (!now.length && Office.tasks.length) return;
+
+      /* 다른 기기에서 바뀐 항목만 기록 (내가 방금 올린 변화는 메아리라 건너뜁니다) */
+      const prev = {};
+      Office.tasks.forEach(t => { prev[t.id] = t; });
+      let remote = null;
+      now.forEach(t => {
+        const p = prev[t.id];
+        if (!p || (p.state === t.state && p.title === t.title)) return;
+        const mine = this.pushed['tasks|' + t.id];
+        const echo = mine && mine.state === t.state && mine.title === t.title && (Date.now() - mine.at) < 20000;
+        if (!echo) remote = t;
+      });
+
       Office.tasks = now;
       renderTasks();
       lastSync = nowTime(); updateStats();
-      if (before && before !== now.map(t => t.id + '|' + t.state + '|' + t.title).join(',')){
-        addLog('🔄 다른 기기에서 일 상태가 바뀌었어요');
+      if (remote){
+        delete this.pushed['tasks|' + remote.id];
+        addLog('🔄 ' + (AG[remote.who] ? AG[remote.who].name : '다른 기기') + ' · ' + remote.title + ' — 다른 기기에서 상태가 바뀌었어요');
       }
     },
 
