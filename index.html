@@ -2681,17 +2681,23 @@ function writeMessage(m){
 async function seedDocs(c, seedAgents, seedTasks, existingTasks){
   const t = nowISO();
   const jobs = [];
+  const seedRows = seedTasks ? App.seedTasks() : [];
   if (seedAgents){
+    /* 이미 있는 일 상태가 있으면 그것을, 없으면 같이 넣는 기본 일 상태를 따라갑니다 */
     const fromTask = {};
-    (existingTasks || []).forEach(row => { if (row && row.who) fromTask[row.who] = row.state; });
+    (existingTasks || []).concat(seedRows).forEach(row => {
+      if (row && row.who){ fromTask[row.who] = {state: row.state, title: row.title}; }
+    });
     App.ORDER.forEach(id => {
       const base = App.seedAgent(id);
-      const st = fromTask[id] ? App.normState(fromTask[id]) : base.state;
-      jobs.push(setDoc(doc(room(c, 'agents'), id), {state: st, label: base.label, updatedAt: t}, {merge: true}));
+      const hit = fromTask[id];
+      const st = hit ? App.normState(hit.state) : base.state;
+      const label = (hit && hit.title) ? hit.title : base.label;
+      jobs.push(setDoc(doc(room(c, 'agents'), id), {state: st, label: label, updatedAt: t}, {merge: true}));
     });
   }
   if (seedTasks){
-    App.seedTasks().forEach(row => {
+    seedRows.forEach(row => {
       jobs.push(setDoc(doc(room(c, 'tasks'), row.id), {
         who: row.who, title: row.title, state: row.state, o: row.o, updatedAt: t
       }, {merge: true}));
