@@ -2272,15 +2272,17 @@ window.AIOfficeGate = (function(){
 
   function linkify(s){
     const esc = escapeHTML(s);
-    return esc.replace(/https?:\/\/[^\s<>"']+/g, (raw) => {
-      let url = raw, trail = '';
-      while (/[.,!?;:)\]]$/.test(url)) {
-        if (url.endsWith(')') && (url.match(/\(/g)||[]).length >= (url.match(/\)/g)||[]).length) break;
-        trail = url.slice(-1) + trail;
-        url = url.slice(0, -1);
+    const rx = /((?:https?:\/\/|www\.)[^\s<>"']+|(?<![@\w./-])(?:[a-z0-9-]+\.)+(?:co\.kr|or\.kr|go\.kr|pe\.kr|ne\.kr|ac\.kr|com|net|org|kr|io|app|me|ly|gl)(?:\/[^\s<>"']*)?)/gi;
+    return esc.replace(rx, (raw) => {
+      let disp = raw, trail = '';
+      while (/[.,!?;:)\]]$/.test(disp)) {
+        if (disp.endsWith(')') && (disp.match(/\(/g)||[]).length >= (disp.match(/\)/g)||[]).length) break;
+        trail = disp.slice(-1) + trail;
+        disp = disp.slice(0, -1);
       }
-      return '<a class="msglink" href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>' +
-        '<button type="button" class="copy-url" data-copy="' + url + '" aria-label="링크 복사">복사</button>' + trail;
+      const href = /^https?:\/\//i.test(disp) ? disp : 'https://' + disp;
+      return '<a class="msglink" href="' + href + '" target="_blank" rel="noopener noreferrer">' + disp + '</a>' +
+        '<button type="button" class="copy-url" data-copy="' + href + '" aria-label="링크 복사">복사</button>' + trail;
     });
   }
 
