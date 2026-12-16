@@ -453,9 +453,18 @@ body.auto-on .btn-auto .spin{display:inline}
 .chat-head h2{font-size:14.5px}
 .chat-head p{margin:1px 0 0;font-size:10px;color:var(--ink-3)}
 .chat-head .tag-demo{
-  margin-left:auto;font-family:var(--px);font-size:9px;color:#7A5A16;
+  font-family:var(--px);font-size:9px;color:#7A5A16;
   background:#FFF3CE;border:1.4px solid #EAD08A;border-radius:8px;padding:3px 6px;white-space:nowrap;
 }
+.chat-head-acts{margin-left:auto;display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.chat-hbtn{
+  font-family:var(--font);font-size:11px;font-weight:700;color:var(--ink-2);
+  background:#fff;border:1.4px solid var(--line-2);border-radius:8px;
+  padding:4px 8px;cursor:pointer;white-space:nowrap;line-height:1.2;
+}
+.chat-hbtn:active{transform:translateY(1px)}
+.chat-hbtn.on{background:#FFEDF4;border-color:#E7A9C1;color:#7D2F4E}
+.chat-hbtn.done{background:#E2F3E7;border-color:#93C4A1;color:#2E6B40}
 .msgs{padding:10px 11px 4px;max-height:min(60dvh,580px);overflow-y:auto;overscroll-behavior:contain}
 .daydiv{display:flex;align-items:center;gap:9px;margin:8px 0 12px;color:var(--ink-3);font-size:10px}
 .daydiv::before,.daydiv::after{content:"";height:1px;background:var(--line);flex:1}
@@ -482,8 +491,15 @@ body.auto-on .btn-auto .spin{display:inline}
   background:#fff;border:1.4px solid var(--line-2);border-radius:3px 15px 15px 15px;
   padding:8px 11px;font-size:13px;line-height:1.5;color:#3A2B33;
   word-break:keep-all;overflow-wrap:anywhere;white-space:pre-wrap;
+  user-select:text;-webkit-user-select:text;
 }
-.msg .time{font-size:9px;color:var(--ink-3);margin:3px 0 0 3px;font-family:var(--px)}
+.msg .time{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:9px;color:var(--ink-3);margin:3px 0 0 3px;font-family:var(--px)}
+.msg .copy-msg{
+  font-family:var(--font);font-size:10px;font-weight:700;color:var(--ink-2);
+  background:#F5ECDC;border:1px solid var(--line-2);border-radius:99px;
+  padding:1px 6px;cursor:pointer;line-height:1.35;
+}
+.msg .copy-msg.done{background:#E2F3E7;border-color:#93C4A1;color:#2E6B40}
 .msg.me{flex-direction:row-reverse}
 .msg.me .col{display:flex;flex-direction:column;align-items:flex-end}
 .msg.me .bubble{
@@ -630,11 +646,16 @@ body.lbopen{overflow:hidden}
 
 /* chatting mode */
 body.chatting{height:100dvh;overflow:hidden}
-body.chatting .app{height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(50px + env(safe-area-inset-bottom));max-width:none}
-body.chatting .top{position:static;flex:0 0 auto}
+body.chatting .app{height:100dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);max-width:none}
+body.chatting .top{position:static;flex:0 0 auto;padding:6px 12px 0}
+body.chatting .brand .sub{display:none}
+body.chatting .chat-view{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:4px;padding-bottom:0;overflow:hidden}
+body.chatting .chat-head{padding:7px 10px}
+body.chatting.chatwide .top{display:none}
+body.chatting.chatwide .chat-view{padding-top:0}
+body.chatting.chatwide .quick,
+body.chatting.chatwide .mentions{display:none}
 body.chatting .foot{display:none}
-body.chatting main{flex:1;min-height:0;display:flex;flex-direction:column}
-body.chatting .chat-view{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:0;overflow:hidden}
 body.chatting #view-chat{flex:1;min-height:0;display:flex;flex-direction:column}
 body.chatting .chat-shell{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;border-radius:0;border-left:none;border-right:none;border-bottom:none;box-shadow:none;max-width:100%}
 body.chatting .msgs{flex:1;max-height:none;min-height:0}
@@ -911,7 +932,11 @@ window.AIOfficeGate = (function(){
               <h2>단체톡방</h2>
               <p id="chatSub">6명 참여 · 실시간 연결</p>
             </div>
-            <span class="tag-demo" id="chatTag">🟡 연결 중</span>
+            <div class="chat-head-acts">
+              <button type="button" class="chat-hbtn" id="chatRefresh" title="최신 메시지 새로고침">↻ 새로고침</button>
+              <button type="button" class="chat-hbtn" id="chatWide" aria-pressed="false" title="채팅창 넓게 보기">⛶ 넓게</button>
+              <span class="tag-demo" id="chatTag">🟡 연결 중</span>
+            </div>
           </div>
           <div class="msgs" id="msgs" aria-live="polite"></div>
           <div class="quick" id="quick">
@@ -2329,12 +2354,13 @@ window.AIOfficeGate = (function(){
       else if (OfficeSync.pending[m.id]) stateHTML = '<span class="mstate wait">전송 중…</span>';
       else if (OfficeSync.mode === 'cloud') stateHTML = '<span class="mstate ok">전송됨 ✓</span>';
     }
+    const copyMsgBtn = m.text ? '<button type="button" class="copy-msg" data-copy-msg="1" aria-label="메시지 전체 복사">복사</button>' : '';
     return '<div class="msg' + (me ? ' me' : '') + '" data-mid="' + escapeHTML(m.id || '') + '" style="--ac:' + a.ac + ';--acbg:' + a.acbg + ';--tile:' + a.tile + '">' +
       '<div class="avtile" aria-hidden="true">' + (SP[m.who] || SP.cham) + '</div>' +
       '<div class="col">' +
         '<div class="head"><b>' + escapeHTML(a.name) + '</b><span class="role">' + escapeHTML(a.role) + '</span></div>' +
         '<div class="bubble' + (m.text ? '' : ' onlymedia') + '">' + body + '</div>' +
-        '<div class="time">' + fmtT(m.t) + stateHTML + '</div>' +
+        '<div class="time">' + fmtT(m.t) + stateHTML + copyMsgBtn + '</div>' +
       '</div></div>';
   }
 
@@ -2347,6 +2373,27 @@ window.AIOfficeGate = (function(){
   function scrollChat(){ msgsEl.scrollTop = msgsEl.scrollHeight; }
 
   msgsEl.addEventListener('click', async (e) => {
+    const copyMsgBtn = e.target.closest('[data-copy-msg]');
+    if (copyMsgBtn){
+      const msgEl = copyMsgBtn.closest('.msg');
+      const id = msgEl ? msgEl.dataset.mid : '';
+      const found = id ? msgs.find(x => String(x.id || '') === String(id)) : null;
+      const raw = found ? (found.text || '') : (msgEl && msgEl.querySelector('.bubble') ? msgEl.querySelector('.bubble').innerText : '');
+      if (!raw) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(raw);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = raw; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        }
+        copyMsgBtn.textContent = '복사됨 ✓';
+        copyMsgBtn.classList.add('done');
+        setTimeout(() => { copyMsgBtn.textContent = '복사'; copyMsgBtn.classList.remove('done'); }, 1500);
+      } catch (_) {}
+      return;
+    }
     const retryBtn = e.target.closest('[data-retry]');
     if (retryBtn){
       const id = retryBtn.dataset.retry || '';
@@ -2425,6 +2472,36 @@ window.AIOfficeGate = (function(){
   }
   $('#tab-office').addEventListener('click', () => setTab('office'));
   $('#tab-chat').addEventListener('click', () => setTab('chat'));
+
+  const chatWideBtn = $('#chatWide');
+  if (chatWideBtn){
+    chatWideBtn.addEventListener('click', () => {
+      const on = document.body.classList.toggle('chatwide');
+      chatWideBtn.classList.toggle('on', on);
+      chatWideBtn.setAttribute('aria-pressed', String(on));
+      chatWideBtn.textContent = on ? '⊟ 기본' : '⛶ 넓게';
+      setTimeout(scrollChat, 60);
+    });
+  }
+  const chatRefreshBtn = $('#chatRefresh');
+  if (chatRefreshBtn){
+    chatRefreshBtn.addEventListener('click', async () => {
+      const Net = window.AIOfficeNet || {};
+      chatRefreshBtn.disabled = true;
+      chatRefreshBtn.textContent = '↻ 불러오는 중…';
+      try {
+        if (typeof Net.refreshMessages === 'function') await Net.refreshMessages();
+        renderChat();
+        chatRefreshBtn.classList.add('done');
+        chatRefreshBtn.textContent = '↻ 최신 ✓';
+      } catch (_) {
+        chatRefreshBtn.textContent = '↻ 다시 시도';
+      } finally {
+        chatRefreshBtn.disabled = false;
+        setTimeout(() => { chatRefreshBtn.classList.remove('done'); chatRefreshBtn.textContent = '↻ 새로고침'; }, 1500);
+      }
+    });
+  }
 
   /* ============ 액션 ============ */
   let runId = 0;
@@ -3279,6 +3356,13 @@ function watch(c){
   unsubs.push(onSnapshot(room(c, 'tasks'),    s => SYNC.applyTasks(listOf(s)),  fail));
   unsubs.push(onSnapshot(room(c, 'messages'), s => SYNC.applyMessages(listOf(s)), fail));
 }
+
+async function refreshMessages(){
+  if (!db || !code) return;
+  const snap = await getDocs(room(code, 'messages'));
+  SYNC.applyMessages(listOf(snap));
+}
+window.AIOfficeNet.refreshMessages = refreshMessages;
 
 /* ── 한 번 연결 ── */
 async function open(c){
