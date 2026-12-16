@@ -645,12 +645,12 @@ body.auto-on .btn-auto .spin{display:inline}
 body.lbopen{overflow:hidden}
 
 /* chatting mode */
-body.chatting{height:100dvh;overflow:hidden}
-body.chatting .app{height:100dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);max-width:none}
-body.chatting .top{position:static;flex:0 0 auto;padding:6px 12px 0}
+body.chatting{height:100%;overflow:hidden}
+body.chatting .app{position:fixed;inset:0;width:100%;height:auto;display:flex;flex-direction:column;padding:0 0 env(safe-area-inset-bottom);max-width:none}
+body.chatting .top{position:static;flex:0 0 auto;margin:0;padding:6px 12px 0}
 body.chatting .brand .sub{display:none}
 body.chatting .chat-view{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:4px;padding-bottom:0;overflow:hidden}
-body.chatting .chat-head{padding:7px 10px}
+body.chatting .chat-head{padding:7px 10px;flex:0 0 auto}
 body.chatting.chatwide .top{display:none}
 body.chatting.chatwide .chat-view{padding-top:0}
 body.chatting.chatwide .quick,
