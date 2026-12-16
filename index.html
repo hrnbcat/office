@@ -644,23 +644,26 @@ body.auto-on .btn-auto .spin{display:inline}
 }
 body.lbopen{overflow:hidden}
 
-/* chatting mode */
-body.chatting{height:100%;overflow:hidden}
-body.chatting .app{position:fixed;inset:0;width:100%;height:auto;display:flex;flex-direction:column;padding:0 0 env(safe-area-inset-bottom);max-width:none}
-body.chatting .top{position:static;flex:0 0 auto;margin:0;padding:6px 12px 0}
+/* chatting mode: native page scroll + fixed bottom dock */
+body.chatting{height:auto;overflow:visible}
+body.chatting .app{height:auto;display:block;padding:0 0 calc(130px + env(safe-area-inset-bottom));max-width:none}
+body.chatting.chatwide .app{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+body.chatting .top{position:static;margin:0;padding:6px 12px 0}
 body.chatting .brand .sub{display:none}
-body.chatting .chat-view{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:4px;padding-bottom:0;overflow:hidden}
-body.chatting .chat-head{padding:7px 10px;flex:0 0 auto}
+body.chatting .chat-view{padding-top:4px;padding-bottom:0;overflow:visible}
+body.chatting .chat-head{position:sticky;top:0;z-index:50;padding:7px 10px}
 body.chatting.chatwide .top{display:none}
 body.chatting.chatwide .chat-view{padding-top:0}
 body.chatting.chatwide .quick,
 body.chatting.chatwide .mentions{display:none}
 body.chatting .foot{display:none}
-body.chatting #view-chat{flex:1;min-height:0;display:flex;flex-direction:column}
-body.chatting .chat-shell{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;border-radius:0;border-left:none;border-right:none;border-bottom:none;box-shadow:none;max-width:100%}
-body.chatting .msgs{flex:1;max-height:none;min-height:0}
-body.chatting .quick{flex:0 0 auto}
-body.chatting .chatbar{flex:0 0 auto}
+body.chatting #view-chat{display:block}
+body.chatting .chat-shell{display:block;width:100%;border-radius:0;border-left:none;border-right:none;border-bottom:none;box-shadow:none;max-width:100%;overflow:visible}
+body.chatting .msgs{max-height:none;overflow:visible;padding:10px 11px 16px}
+body.chatting .chat-dock{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#FFFDF9;border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(58,43,51,.08)}
+@media (min-width:900px){
+  body.chatting .chat-dock{max-width:720px;margin:0 auto;border-left:1.6px solid var(--line);border-right:1.6px solid var(--line)}
+}
 
 @media (max-width:400px){
   .brand h1{font-size:17.5px}
@@ -939,19 +942,21 @@ window.AIOfficeGate = (function(){
             </div>
           </div>
           <div class="msgs" id="msgs" aria-live="polite"></div>
-          <div class="quick" id="quick">
-            <button type="button" data-say="@전체 오늘 진행 상황 알려줘">📣 전체 상황</button>
+          <div class="chat-dock">
+            <div class="quick" id="quick">
+              <button type="button" data-say="@전체 오늘 진행 상황 알려줘">📣 전체 상황</button>
+            </div>
+            <div class="mentions" id="mentions" aria-label="멘션 빠른 입력">
+              <div class="mchips" id="mchips"></div>
+            </div>
+            <div class="upbar" id="upbar" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="upText">업로드 중…</span></div>
+            <form class="chatbar" id="chatForm" autocomplete="off">
+              <button class="pic" id="chatPic" type="button" aria-label="사진 첨부" title="사진 첨부">📷</button>
+              <input id="chatFile" type="file" accept="image/*" multiple hidden>
+              <input id="chatInput" type="text" placeholder="메시지 입력 (@전체 · @이름)" enterkeyhint="send" aria-label="메시지 입력">
+              <button type="submit" class="send">보내기</button>
+            </form>
           </div>
-          <div class="mentions" id="mentions" aria-label="멘션 빠른 입력">
-            <div class="mchips" id="mchips"></div>
-          </div>
-          <div class="upbar" id="upbar" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="upText">업로드 중…</span></div>
-          <form class="chatbar" id="chatForm" autocomplete="off">
-            <button class="pic" id="chatPic" type="button" aria-label="사진 첨부" title="사진 첨부">📷</button>
-            <input id="chatFile" type="file" accept="image/*" multiple hidden>
-            <input id="chatInput" type="text" placeholder="메시지 입력 (@전체 · @이름)" enterkeyhint="send" aria-label="메시지 입력">
-            <button type="submit" class="send">보내기</button>
-          </form>
         </div>
       </div>
     </section>
@@ -2370,7 +2375,13 @@ window.AIOfficeGate = (function(){
     scrollChat();
     requestAnimationFrame(scrollChat);
   }
-  function scrollChat(){ msgsEl.scrollTop = msgsEl.scrollHeight; }
+  function scrollChat(){
+    if (document.body.classList.contains('chatting')){
+      window.scrollTo(0, Math.max(document.body.scrollHeight, document.documentElement.scrollHeight));
+    } else {
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    }
+  }
 
   msgsEl.addEventListener('click', async (e) => {
     const copyMsgBtn = e.target.closest('[data-copy-msg]');
