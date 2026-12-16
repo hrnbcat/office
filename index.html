@@ -648,14 +648,15 @@ body.lbopen{overflow:hidden}
 body.chatting{height:auto;overflow:visible}
 body.chatting .app{height:auto;display:block;padding:0 0 calc(72px + env(safe-area-inset-bottom));max-width:none}
 body.chatting.chatmentions .app{padding-bottom:calc(138px + env(safe-area-inset-bottom))}
-body.chatting .top{position:static;margin:0;padding:4px 10px 0}
+body.chatting .top{position:sticky;top:0;z-index:55;margin:0;padding:4px 10px 4px;background:rgba(255,250,242,.96);backdrop-filter:blur(6px)}
 body.chatting .top .brand{display:none}
 body.chatting .tabs{margin-top:0}
 body.chatting .chat-view{padding-top:2px;padding-bottom:0;overflow:visible}
-body.chatting .chat-head{position:sticky;top:0;z-index:50;padding:6px 10px}
+body.chatting .chat-head{position:sticky;top:38px;z-index:50;padding:6px 10px}
 body.chatting .chat-head .faces,
 body.chatting #chatSub{display:none}
 body.chatting.chatwide .top{display:none}
+body.chatting.chatwide .chat-head{top:0}
 body.chatting.chatwide .chat-view{padding-top:0}
 body.chatting .quick,
 body.chatting .mentions{display:none}
