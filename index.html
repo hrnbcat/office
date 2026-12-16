@@ -456,7 +456,7 @@ body.auto-on .btn-auto .spin{display:inline}
   margin-left:auto;font-family:var(--px);font-size:9px;color:#7A5A16;
   background:#FFF3CE;border:1.4px solid #EAD08A;border-radius:8px;padding:3px 6px;white-space:nowrap;
 }
-.msgs{padding:10px 11px 4px;max-height:min(60dvh,580px);overflow-y:auto;scroll-behavior:smooth;overscroll-behavior:contain}
+.msgs{padding:10px 11px 4px;max-height:min(60dvh,580px);overflow-y:auto;overscroll-behavior:contain}
 .daydiv{display:flex;align-items:center;gap:9px;margin:8px 0 12px;color:var(--ink-3);font-size:10px}
 .daydiv::before,.daydiv::after{content:"";height:1px;background:var(--line);flex:1}
 .sys{
@@ -2252,7 +2252,7 @@ window.AIOfficeGate = (function(){
   /* ============ 단체톡방 ============ */
   const msgsEl = $('#msgs');
   let msgs = store('aioffice.chat.v1') || null;
-  const MAXMSG = 160;
+  const MAXMSG = 500;
 
   function saveChat(){ store('aioffice.chat.v1', msgs.slice(-MAXMSG)); }
 
@@ -2312,7 +2312,7 @@ window.AIOfficeGate = (function(){
 
   function msgHTML(m){
     if (m.kind === 'sys') return '<div class="sys">' + escapeHTML(m.text) + '</div>';
-    const a = AG[m.who];
+    const a = AG[m.who] || {name: m.name || m.who || '참여자', role:'', ac:'#7A6A58', acbg:'#EFE7DA', tile:'#EFE7DA'};
     const me = m.who === 'jiyu';
     const pics = imgsOf(m);
     const body = (m.text ? linkify(m.text) : '') + imgsHTML(pics);
@@ -2323,9 +2323,9 @@ window.AIOfficeGate = (function(){
       else if (OfficeSync.mode === 'cloud') stateHTML = '<span class="mstate ok">전송됨 ✓</span>';
     }
     return '<div class="msg' + (me ? ' me' : '') + '" data-mid="' + escapeHTML(m.id || '') + '" style="--ac:' + a.ac + ';--acbg:' + a.acbg + ';--tile:' + a.tile + '">' +
-      '<div class="avtile" aria-hidden="true">' + SP[m.who] + '</div>' +
+      '<div class="avtile" aria-hidden="true">' + (SP[m.who] || SP.cham) + '</div>' +
       '<div class="col">' +
-        '<div class="head"><b>' + a.name + '</b><span class="role">' + a.role + '</span></div>' +
+        '<div class="head"><b>' + escapeHTML(a.name) + '</b><span class="role">' + escapeHTML(a.role) + '</span></div>' +
         '<div class="bubble' + (m.text ? '' : ' onlymedia') + '">' + body + '</div>' +
         '<div class="time">' + fmtT(m.t) + stateHTML + '</div>' +
       '</div></div>';
@@ -2335,6 +2335,7 @@ window.AIOfficeGate = (function(){
     const empty = '<div class="sys">🟢 실시간 연결됐어요. 여기 올라오는 글은 모든 기기에서 함께 보여요.</div>';
     msgsEl.innerHTML = '<div class="daydiv">오늘</div>' + (msgs.length ? msgs.map(msgHTML).join('') : empty);
     scrollChat();
+    requestAnimationFrame(scrollChat);
   }
   function scrollChat(){ msgsEl.scrollTop = msgsEl.scrollHeight; }
 
