@@ -510,6 +510,10 @@ body.auto-on .btn-auto .spin{display:inline}
   vertical-align:baseline;cursor:pointer;line-height:1.4;
 }
 .bubble .copy-url.done{background:#E2F3E7;border-color:#93C4A1;color:#2E6B40}
+.msg .mstate{margin-left:5px;font-size:10px;font-weight:700}
+.msg .mstate.wait{color:#B07A28}
+.msg .mstate.ok{color:#2E6B40}
+.msg .mstate.fail{color:#B9382C;background:#FCEAE8;border:1px solid #E7A9A2;border-radius:99px;padding:1px 6px;cursor:pointer}
 .chatbar{
   display:flex;gap:7px;padding:9px 11px calc(9px + env(safe-area-inset-bottom));
   border-top:1px solid var(--line);background:linear-gradient(180deg,#FFFDF9,#FBF3E6);
@@ -1256,6 +1260,7 @@ window.AIOfficeGate = (function(){
     code: null,
     net: null,            // 모듈 스크립트가 넣는 실제 네트워크 객체 {write, writeMessage}
     pending: {},          // 아직 Firestore 확인을 못 받은 내 메시지
+    failed: {},           // 전송 실패한 내 메시지
     pushed: {},           // 방금 내가 올린 일 상태 (메아리 로그를 막기 위해)
 
     push(path, id, val){
@@ -1266,7 +1271,26 @@ window.AIOfficeGate = (function(){
     pushMessage(m){
       if (this.mode !== 'cloud' || !this.net) return;
       this.pending[m.id] = m;
-      this.net.writeMessage(m);
+      delete this.failed[m.id];
+      const p = this.net.writeMessage(m);
+      if (p && typeof p.then === 'function'){
+        p.then(() => this.confirmMessage(m.id), () => this.failMessage(m.id));
+      }
+    },
+    confirmMessage(id){
+      if (!id) return;
+      delete this.pending[id];
+      delete this.failed[id];
+      const el = document.querySelector('.msg[data-mid="' + id + '"] .mstate');
+      if (el){ el.className = 'mstate ok'; el.removeAttribute('data-retry'); el.textContent = '전송됨 ✓'; }
+    },
+    failMessage(id){
+      if (!id) return;
+      const m = this.pending[id];
+      delete this.pending[id];
+      if (m) this.failed[id] = m;
+      const el = document.querySelector('.msg[data-mid="' + id + '"] .mstate');
+      if (el){ el.className = 'mstate fail'; el.setAttribute('data-retry', id); el.textContent = '전송 실패 · 다시 보내기'; }
     },
 
     /* ── Firestore → 화면 ── */
@@ -1340,8 +1364,8 @@ window.AIOfficeGate = (function(){
       remote.forEach(m => { have[m.id] = true; delete this.pending[m.id]; });
       const mine = Object.keys(this.pending).map(k => this.pending[k]).filter(m => !have[m.id]);
       const all = remote.concat(mine).sort((a, b) => String(a.t).localeCompare(String(b.t)));
-      const sig = all.map(m => m.id).join(',');
-      if (sig === msgs.map(m => m.id || '').join(',') && all.length === msgs.length) return;
+      const sig = all.map(m => m.id + ':' + (this.pending[m.id] ? 'p' : this.failed[m.id] ? 'f' : 'd')).join(',');
+      if (sig === msgs.map(m => (m.id || '') + ':' + (this.pending[m.id] ? 'p' : this.failed[m.id] ? 'f' : 'd')).join(',') && all.length === msgs.length) return;
       const prevLen = msgs.length;
       msgs = all.slice(-MAXMSG);
       saveChat();
@@ -2292,12 +2316,18 @@ window.AIOfficeGate = (function(){
     const me = m.who === 'jiyu';
     const pics = imgsOf(m);
     const body = (m.text ? linkify(m.text) : '') + imgsHTML(pics);
-    return '<div class="msg' + (me ? ' me' : '') + '" style="--ac:' + a.ac + ';--acbg:' + a.acbg + ';--tile:' + a.tile + '">' +
+    let stateHTML = '';
+    if (me && m.id){
+      if (OfficeSync.failed[m.id]) stateHTML = '<span class="mstate fail" role="button" tabindex="0" data-retry="' + escapeHTML(m.id) + '">전송 실패 · 다시 보내기</span>';
+      else if (OfficeSync.pending[m.id]) stateHTML = '<span class="mstate wait">전송 중…</span>';
+      else if (OfficeSync.mode === 'cloud') stateHTML = '<span class="mstate ok">전송됨 ✓</span>';
+    }
+    return '<div class="msg' + (me ? ' me' : '') + '" data-mid="' + escapeHTML(m.id || '') + '" style="--ac:' + a.ac + ';--acbg:' + a.acbg + ';--tile:' + a.tile + '">' +
       '<div class="avtile" aria-hidden="true">' + SP[m.who] + '</div>' +
       '<div class="col">' +
         '<div class="head"><b>' + a.name + '</b><span class="role">' + a.role + '</span></div>' +
         '<div class="bubble' + (m.text ? '' : ' onlymedia') + '">' + body + '</div>' +
-        '<div class="time">' + fmtT(m.t) + '</div>' +
+        '<div class="time">' + fmtT(m.t) + stateHTML + '</div>' +
       '</div></div>';
   }
 
@@ -2309,6 +2339,18 @@ window.AIOfficeGate = (function(){
   function scrollChat(){ msgsEl.scrollTop = msgsEl.scrollHeight; }
 
   msgsEl.addEventListener('click', async (e) => {
+    const retryBtn = e.target.closest('[data-retry]');
+    if (retryBtn){
+      const id = retryBtn.dataset.retry || '';
+      const m = OfficeSync.failed[id];
+      if (m){
+        retryBtn.className = 'mstate wait';
+        retryBtn.removeAttribute('data-retry');
+        retryBtn.textContent = '전송 중…';
+        OfficeSync.pushMessage(m);
+      }
+      return;
+    }
     const btn = e.target.closest('.copy-url');
     if (!btn) return;
     const url = btn.dataset.copy || '';
@@ -2330,12 +2372,12 @@ window.AIOfficeGate = (function(){
   function pushMsg(m){
     if (!m.t) m.t = new Date().toISOString();
     if (!m.id) m.id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    OfficeSync.pushMessage(m);
     msgs.push(m);
     saveChat();
     msgsEl.insertAdjacentHTML('beforeend', msgHTML(m));
     scrollChat();
     if (currentTab !== 'chat' && m.who !== 'jiyu') $('#undot').classList.add('on');
-    OfficeSync.pushMessage(m);
   }
 
   function typing(id){
@@ -3130,8 +3172,8 @@ function write(kind, id, val){
   });
 }
 function writeMessage(m){
-  if (!db || !code) return;
-  setDoc(doc(room(code, 'messages'), String(m.id)), {
+  if (!db || !code) return Promise.reject(new Error('offline'));
+  return setDoc(doc(room(code, 'messages'), String(m.id)), {
     who: m.who || null,
     text: String(m.text || ''),
     t: m.t || nowISO(),
@@ -3143,6 +3185,7 @@ function writeMessage(m){
     console.warn('[office] 메시지 전송 실패', err);
     if (isDenied(err)) gateLocked();
     else if (isOffline(err)) retryLater();
+    throw err;
   });
 }
 
