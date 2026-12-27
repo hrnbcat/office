@@ -1429,6 +1429,10 @@ window.AIOfficeGate = (function(){
       else if (all.length > prevLen) $('#undot').classList.add('on');
     },
 
+    latestMessageId(){
+      const m = msgs && msgs.length ? msgs[msgs.length - 1] : null;
+      return m ? String(m.id || '') : '';
+    },
     goLive(){
       this.mode = 'cloud';
       msgs = [];
@@ -3288,7 +3292,7 @@ window.AIOfficeGate = (function(){
    그 오류가 오면 저장한 코드를 지우고 다시 입력받습니다. */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {
-  getFirestore, collection, doc, getDocs, onSnapshot, setDoc
+  getFirestore, collection, doc, getDocs, onSnapshot, setDoc, query, orderBy, limit
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import {
   getStorage, ref as storageRef, uploadBytes, getDownloadURL
@@ -3296,7 +3300,7 @@ import {
 
 window.AIOfficeNet = window.AIOfficeNet || {};
 window.AIOfficeNet.loaded = true;
-window.AIOfficeNet.stats = { refresh: 0, ok: 0, reconnect: 0 };
+window.AIOfficeNet.stats = { refresh: 0, ok: 0, reconnect: 0, poll: 0, pollHit: 0 };
 
 const firebaseConfig = {
   apiKey: "AIzaSyBF92Fh-0tQHX3sorvaxQjZ06IdRXP5VTU",
@@ -3537,13 +3541,30 @@ window.addEventListener('pageshow', () => autoResyncSoon('pageshow'));
 window.addEventListener('focus', () => autoResyncSoon('focus'));
 window.addEventListener('online', () => autoResyncSoon('online'));
 document.addEventListener('resume', () => autoResyncSoon('resume'));
-/* 안전망: 화면이 보이는 동안 30초마다 최신 메시지를 확인합니다.
-   (실시간 리스너가 조용히 멈춰도 다음 확인에서 바로 따라잡아요) */
-setInterval(() => {
+/* 안전망: 화면이 보이는 동안 30초마다 '가장 최신 메시지 1건'만 가볍게 확인합니다.
+   (문서 1건 읽기라 비용이 거의 없고, 실시간 리스너가 조용히 멈춰도 새 글이 있으면
+   그때 전체 목록을 다시 받아와 바로 따라잡습니다) */
+async function pollLatest(){
   if (document.visibilityState !== 'visible') return;
   if (state !== 'live' || !db || !code || starting || resyncBusy) return;
-  refreshMessages().catch(() => {});
-}, 30000);
+  window.AIOfficeNet.stats.poll++;
+  try {
+    const snap = await getDocs(query(room(code, 'messages'), orderBy('t', 'desc'), limit(1)));
+    const docs = listOf(snap);
+    const newest = docs[0];
+    const cur = (SYNC.latestMessageId && SYNC.latestMessageId()) || '';
+    if (newest && String(newest.id) !== cur){
+      window.AIOfficeNet.stats.pollHit++;
+      await refreshMessages();
+    }
+  } catch (err){
+    if (isDenied(err)) gateLocked();
+    else if (isOffline(err)) reconnectNow();
+    else console.warn('[office] 안전망 확인 실패', err);
+  }
+}
+window.AIOfficeNet.pollLatest = pollLatest;
+setInterval(pollLatest, 30000);
 
 /* ── 한 번 연결 ── */
 async function open(c){
