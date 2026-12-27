@@ -2,7 +2,7 @@
 <html lang="ko" data-wide>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#FBF3E7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AI 사무실">
@@ -645,14 +645,15 @@ body.auto-on .btn-auto .spin{display:inline}
 body.lbopen{overflow:hidden}
 
 /* chatting mode: native page scroll + fixed bottom dock + slim chrome by default */
-body.chatting{height:auto;overflow:visible}
-body.chatting .app{height:auto;display:block;padding:0 0 calc(72px + env(safe-area-inset-bottom));max-width:none}
-body.chatting.chatmentions .app{padding-bottom:calc(138px + env(safe-area-inset-bottom))}
+body.chatting{height:auto;overflow:visible;min-height:100dvh}
+/* --top-h / --dock-h : .top · .chat-dock 실제 높이를 JS(ResizeObserver)가 재서 넣습니다.
+   상단은 겹치지 않게 바로 아래에 붙고, 마지막 메시지는 입력바에 가리지 않게 아래 여백을 확보합니다. */
+body.chatting .app{height:auto;display:block;padding:0 0 calc(var(--dock-h, 72px) + 14px);max-width:none}
 body.chatting .top{position:sticky;top:0;z-index:55;margin:0;padding:4px 10px 4px;background:rgba(255,250,242,.96);backdrop-filter:blur(6px)}
 body.chatting .top .brand{display:none}
 body.chatting .tabs{margin-top:0}
 body.chatting .chat-view{padding-top:2px;padding-bottom:0;overflow:visible}
-body.chatting .chat-head{position:sticky;top:38px;z-index:50;padding:6px 10px}
+body.chatting .chat-head{position:sticky;top:var(--top-h, 38px);z-index:50;padding:6px 10px}
 body.chatting .chat-head .faces,
 body.chatting #chatSub{display:none}
 body.chatting.chatwide .top{display:none}
@@ -667,6 +668,9 @@ body.chatting #view-chat{display:block}
 body.chatting .chat-shell{display:block;width:100%;border-radius:0;border-left:none;border-right:none;border-bottom:none;box-shadow:none;max-width:100%;overflow:visible}
 body.chatting .msgs{max-height:none;overflow:visible;padding:8px 11px 16px}
 body.chatting .chat-dock{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#FFFDF9;border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(58,43,51,.08)}
+.chat-hbtn[disabled]{opacity:.65}
+.chat-hbtn.loading{animation:refreshPulse .9s ease-in-out infinite}
+@keyframes refreshPulse{0%,100%{opacity:1}50%{opacity:.5}}
 @media (min-width:900px){
   body.chatting .chat-dock{max-width:720px;margin:0 auto;border-left:1.6px solid var(--line);border-right:1.6px solid var(--line)}
 }
@@ -2384,13 +2388,73 @@ window.AIOfficeGate = (function(){
       '</div></div>';
   }
 
-  function renderChat(){
+  /* ============ 상단·입력바 높이 실측 ============
+     .top(탭 바) 실제 높이는 글꼴·화면 폭·넓게 보기 등에 따라 달라집니다.
+     그 높이를 재서 --top-h에 넣어 .chat-head(새로고침 버튼이 있는 줄)가 항상 .top 바로 아래에
+     겹치지 않게 붙도록 합니다. .chat-dock 높이도 --dock-h로 재서 마지막 메시지가 입력바에
+     가리지 않게 .app 아래 여백을 맞춥니다. */
+  const topBarEl = document.querySelector('.top');
+  const chatDockEl = document.querySelector('.chat-dock');
+  function syncChromeHeights(){
+    const root = document.documentElement;
+    let topH = 0, dockH = 0;
+    if (topBarEl && getComputedStyle(topBarEl).display !== 'none'){
+      topH = topBarEl.getBoundingClientRect().height;
+    }
+    if (chatDockEl && getComputedStyle(chatDockEl).display !== 'none'){
+      dockH = chatDockEl.getBoundingClientRect().height;
+    }
+    root.style.setProperty('--top-h', Math.round(topH * 10) / 10 + 'px');
+    root.style.setProperty('--dock-h', Math.round(dockH * 10) / 10 + 'px');
+  }
+  if (window.ResizeObserver){
+    const ro = new ResizeObserver(syncChromeHeights);
+    if (topBarEl) ro.observe(topBarEl);
+    if (chatDockEl) ro.observe(chatDockEl);
+  }
+  window.addEventListener('resize', syncChromeHeights);
+  window.addEventListener('orientationchange', syncChromeHeights);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', syncChromeHeights);
+
+  /* 지금 화면이 채팅 맨 아래(최신 메시지) 근처인지 */
+  function chatAtBottom(slack){
+    if (document.body.classList.contains('chatting')){
+      const pad = (typeof slack === 'number') ? slack : 140;
+      const se = document.scrollingElement || document.documentElement;
+      return (se.scrollHeight - (window.scrollY + window.innerHeight)) <= pad;
+    }
+    const pad = (typeof slack === 'number') ? slack : 100;
+    return (msgsEl.scrollHeight - (msgsEl.scrollTop + msgsEl.clientHeight)) <= pad;
+  }
+
+  /* stick: true = 항상 맨 아래 고정, false = 현재 위치 유지, 생략 = 바닥 근처일 때만 따라감 */
+  function renderChat(opts){
+    opts = opts || {};
+    const chatting = document.body.classList.contains('chatting');
+    const keepY = chatting ? window.scrollY : msgsEl.scrollTop;
+    const stick = opts.stick === true || (opts.stick !== false && chatAtBottom());
     const empty = '<div class="sys">🟢 실시간 연결됐어요. 여기 올라오는 글은 모든 기기에서 함께 보여요.</div>';
     msgsEl.innerHTML = '<div class="daydiv">오늘</div>' + (msgs.length ? msgs.map(msgHTML).join('') : empty);
-    scrollChat();
-    requestAnimationFrame(scrollChat);
+    syncChromeHeights();
+    if (chatting){
+      if (stick){
+        scrollChat(true);
+        requestAnimationFrame(() => scrollChat(true));
+      } else {
+        /* 위로 올려 과거 글을 읽는 중이면 그 자리를 그대로 지켜요 */
+        window.scrollTo(0, keepY);
+        requestAnimationFrame(() => window.scrollTo(0, keepY));
+      }
+    } else if (stick){
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+      requestAnimationFrame(() => { msgsEl.scrollTop = msgsEl.scrollHeight; });
+    } else {
+      msgsEl.scrollTop = keepY;
+    }
   }
-  function scrollChat(){
+  /* force 없이 부르면 바닥 근처일 때만 따라 내려갑니다 (읽던 위치를 뺏지 않음) */
+  function scrollChat(force){
+    if (!force && !chatAtBottom()) return;
     if (document.body.classList.contains('chatting')){
       window.scrollTo(0, Math.max(document.body.scrollHeight, document.documentElement.scrollHeight));
     } else {
@@ -2457,7 +2521,7 @@ window.AIOfficeGate = (function(){
     msgs.push(m);
     saveChat();
     msgsEl.insertAdjacentHTML('beforeend', msgHTML(m));
-    scrollChat();
+    scrollChat(true);
     if (currentTab !== 'chat' && m.who !== 'jiyu') $('#undot').classList.add('on');
   }
 
@@ -2488,13 +2552,16 @@ window.AIOfficeGate = (function(){
     $('#tab-chat').setAttribute('aria-selected', String(tab === 'chat'));
     if (tab === 'chat'){
       $('#undot').classList.remove('on');
-      renderChat();
-      setTimeout(scrollChat, 60);
+      syncChromeHeights();
+      renderChat({stick:true});
+      setTimeout(() => { syncChromeHeights(); scrollChat(true); }, 80);
     } else {
       setUnit();
     }
     window.scrollTo({top:0, behavior:'auto'});
     if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    syncChromeHeights();
+    requestAnimationFrame(syncChromeHeights);
   }
   $('#tab-office').addEventListener('click', () => setTab('office'));
   $('#tab-chat').addEventListener('click', () => setTab('chat'));
@@ -2502,8 +2569,15 @@ window.AIOfficeGate = (function(){
   const chatMentionToggle = $('#chatMentionToggle');
   if (chatMentionToggle){
     chatMentionToggle.addEventListener('click', () => {
+      const atBottom = chatAtBottom();
       const on = document.body.classList.toggle('chatmentions');
       chatMentionToggle.setAttribute('aria-pressed', String(on));
+      syncChromeHeights();
+      requestAnimationFrame(() => {
+        syncChromeHeights();
+        /* 입력바 높이가 바뀌어도 바닥을 보고 있었으면 최신 메시지를 그대로 보여 줍니다 */
+        if (atBottom) scrollChat(true);
+      });
     });
   }
   const chatWideBtn = $('#chatWide');
@@ -2513,25 +2587,34 @@ window.AIOfficeGate = (function(){
       chatWideBtn.classList.toggle('on', on);
       chatWideBtn.setAttribute('aria-pressed', String(on));
       chatWideBtn.textContent = on ? '⊟ 기본' : '⛶ 넓게';
-      setTimeout(scrollChat, 60);
+      syncChromeHeights();
+      requestAnimationFrame(() => { syncChromeHeights(); scrollChat(); });
     });
   }
   const chatRefreshBtn = $('#chatRefresh');
   if (chatRefreshBtn){
+    let refreshBusy = false;
     chatRefreshBtn.addEventListener('click', async () => {
+      if (refreshBusy) return;
+      refreshBusy = true;
       const Net = window.AIOfficeNet || {};
       chatRefreshBtn.disabled = true;
+      chatRefreshBtn.classList.add('loading');
       chatRefreshBtn.textContent = '↻ 불러오는 중…';
+      let msg = '↻ 최신 ✓';
       try {
-        if (typeof Net.refreshMessages === 'function') await Net.refreshMessages();
-        renderChat();
-        chatRefreshBtn.classList.add('done');
-        chatRefreshBtn.textContent = '↻ 최신 ✓';
+        if (typeof Net.refreshMessages !== 'function') throw new Error('net-not-ready');
+        const ok = await Net.refreshMessages();
+        if (ok === false){ msg = '↻ 다시 연결 중…'; }
+        else { chatRefreshBtn.classList.add('done'); }
       } catch (_) {
-        chatRefreshBtn.textContent = '↻ 다시 시도';
+        msg = '↻ 다시 시도';
       } finally {
+        chatRefreshBtn.textContent = msg;
         chatRefreshBtn.disabled = false;
-        setTimeout(() => { chatRefreshBtn.classList.remove('done'); chatRefreshBtn.textContent = '↻ 새로고침'; }, 1500);
+        chatRefreshBtn.classList.remove('loading');
+        setTimeout(() => { chatRefreshBtn.classList.remove('done'); chatRefreshBtn.textContent = '↻ 새로고침'; }, 1600);
+        refreshBusy = false;
       }
     });
   }
@@ -3146,8 +3229,11 @@ window.AIOfficeGate = (function(){
   updateStats();
   renderChat();
   setUnit();
+  syncChromeHeights();
   setTimeout(setUnit, 300);
+  setTimeout(syncChromeHeights, 300);
   window.addEventListener('load', setUnit);
+  window.addEventListener('load', syncChromeHeights);
 
   const savedSky = store('aioffice.sky.v1');
   applySky(savedSky === 'day' ? 'day' : 'sunset');
@@ -3210,6 +3296,7 @@ import {
 
 window.AIOfficeNet = window.AIOfficeNet || {};
 window.AIOfficeNet.loaded = true;
+window.AIOfficeNet.stats = { refresh: 0, ok: 0, reconnect: 0 };
 
 const firebaseConfig = {
   apiKey: "AIzaSyBF92Fh-0tQHX3sorvaxQjZ06IdRXP5VTU",
@@ -3379,6 +3466,7 @@ window.AIOfficeNet.uploadImages = uploadImages;
 }
 
 /* ── 실시간 구독 ── */
+let resyncBusy = false, lastMsgAt = 0, lastAutoResync = 0;
 function watch(c){
   const fail = err => {
     console.warn('[office] 실시간 오류', err);
@@ -3387,15 +3475,75 @@ function watch(c){
   };
   unsubs.push(onSnapshot(room(c, 'agents'),   s => SYNC.applyAgents(mapOf(s)),  fail));
   unsubs.push(onSnapshot(room(c, 'tasks'),    s => SYNC.applyTasks(listOf(s)),  fail));
-  unsubs.push(onSnapshot(room(c, 'messages'), s => SYNC.applyMessages(listOf(s)), fail));
+  unsubs.push(onSnapshot(room(c, 'messages'), s => { lastMsgAt = Date.now(); SYNC.applyMessages(listOf(s)); }, fail));
 }
 
+/* 연결이 살아 있는지 확인하고 지금 바로 다시 연결합니다 */
+function reconnectNow(){
+  if (starting) return;
+  window.AIOfficeNet.stats.reconnect++;
+  clearTimeout(retryTimer); retryTimer = null;
+  run();
+}
+
+/* 최신 메시지를 한 번 더 받아옵니다.
+   ↻ 새로고침 버튼 · 화면 복귀 · 온라인 복구 · 30초 안전망에서 함께 씁니다.
+   true = 받아옴, false = 연결이 끊겨 있어 지금 다시 연결을 시작함 */
 async function refreshMessages(){
-  if (!db || !code) return;
-  const snap = await getDocs(room(code, 'messages'));
-  SYNC.applyMessages(listOf(snap));
+  window.AIOfficeNet.stats.refresh++;
+  if (!db || !code || state !== 'live' || starting){
+    reconnectNow();
+    return false;
+  }
+  if (resyncBusy) return true;
+  resyncBusy = true;
+  try {
+    const snap = await getDocs(room(code, 'messages'));
+    lastMsgAt = Date.now();
+    window.AIOfficeNet.stats.ok++;
+    SYNC.applyMessages(listOf(snap));
+    return true;
+  } catch (err){
+    console.warn('[office] 메시지 새로고침 실패', err);
+    if (isDenied(err)) { gateLocked(); return false; }
+    if (isOffline(err)){ reconnectNow(); return false; }
+    throw err;
+  } finally { resyncBusy = false; }
 }
 window.AIOfficeNet.refreshMessages = refreshMessages;
+window.AIOfficeNet.reconnect = reconnectNow;
+
+/* 화면으로 돌아왔을 때 · 네트워크가 다시 붙었을 때 자동으로 최신 상태로 맞춥니다.
+   폰이 잠기거나 다른 앱을 보는 사이 실시간 연결이 조용히 끊겼어도 껐다 켤 필요 없이 따라잡습니다. */
+function autoResync(reason){
+  if (!Gate || !Gate.read()) return;
+  if (document.visibilityState === 'hidden') return;
+  if (!db || !code || state !== 'live' || starting){
+    reconnectNow();
+    return;
+  }
+  refreshMessages().catch(() => {});
+}
+function autoResyncSoon(reason){
+  const now = Date.now();
+  if (now - lastAutoResync < 2000) return;
+  lastAutoResync = now;
+  autoResync(reason);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') autoResyncSoon('visible');
+});
+window.addEventListener('pageshow', () => autoResyncSoon('pageshow'));
+window.addEventListener('focus', () => autoResyncSoon('focus'));
+window.addEventListener('online', () => autoResyncSoon('online'));
+document.addEventListener('resume', () => autoResyncSoon('resume'));
+/* 안전망: 화면이 보이는 동안 30초마다 최신 메시지를 확인합니다.
+   (실시간 리스너가 조용히 멈춰도 다음 확인에서 바로 따라잡아요) */
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  if (state !== 'live' || !db || !code || starting || resyncBusy) return;
+  refreshMessages().catch(() => {});
+}, 30000);
 
 /* ── 한 번 연결 ── */
 async function open(c){
